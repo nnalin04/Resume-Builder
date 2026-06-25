@@ -3,7 +3,6 @@
   "outputDirectory": "frontend/dist",
   "installCommand": "echo skip",
   "routes": [
-    { "src": "/api/bonaca/(.*)", "dest": "/api/bonaca/[...path].js" },
     { "src": "/api/(.*)", "dest": "/api/[...path].js" },
     { "handle": "filesystem" },
     { "src": "/(.*)", "dest": "/index.html" }
