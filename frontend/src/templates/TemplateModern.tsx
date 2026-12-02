@@ -26,7 +26,11 @@ function BulletLines({ text, fm }: { text: string; fm: number }) {
     <>
       {lines.map((line, i) => (
         <div key={i} style={{ display: 'flex', gap: '6px', marginBottom: f(1.5), alignItems: 'flex-start', overflowWrap: 'break-word' as const, minWidth: 0 }}>
-          <span style={{ color: '#2563EB', fontSize: f(13.3), lineHeight: 1.3, flexShrink: 0, marginTop: f(1) }}>•</span>
+          {/* Dot box is exactly one text line tall, so the dot centers on the first line */}
+          <span aria-hidden style={{ height: f(10.7) * 1.4, display: 'flex', alignItems: 'center', flexShrink: 0 }}>
+            {/* print-color-adjust: Chrome drops backgrounds in print unless forced */}
+            <span style={{ width: f(4), height: f(4), borderRadius: '50%', background: '#2563EB', WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }} />
+          </span>
           <span style={{ fontSize: f(10.7), color: '#334155', lineHeight: 1.4, flex: 1, minWidth: 0 }}>
             {line.segments.map((seg, j) => (
               <span key={j} style={{
@@ -93,11 +97,12 @@ export default function TemplateModern({ data, fontSize = 'small' }: Props) {
       {skillSections.some(sec => sec.items.length > 0) && (
         <>
           <SectionTitle title="Skills" fm={fm} />
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 20px', marginBottom: '4px' }}>
+          {/* One row per category: label on the left, tags flowing horizontally */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', marginBottom: '6px' }}>
             {skillSections.filter(sec => sec.items.length > 0).map((sec, si) => (
-              <div key={si} style={{ flex: '1 1 180px', minWidth: '140px' }}>
-                {sec.label && <div style={{ fontSize: f(9.3), fontWeight: 700, color: '#64748b', marginBottom: 2, textTransform: 'uppercase' as const, letterSpacing: '0.02em' }}>{sec.label}</div>}
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '3px 3px', alignItems: 'center', marginBottom: '4px' }}>
+              <div key={si} style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', minWidth: 0 }}>
+                {sec.label && <div style={{ flex: `0 0 ${f(118)}px`, paddingTop: 2, fontSize: f(9.3), fontWeight: 700, color: '#64748b', textTransform: 'uppercase' as const, letterSpacing: '0.02em' }}>{sec.label}</div>}
+                <div style={{ flex: 1, minWidth: 0, display: 'flex', flexWrap: 'wrap', gap: '3px 3px', alignItems: 'center' }}>
                   {sec.items.map((s, i) => (
                     <span key={i} style={{
                       background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '3px',
