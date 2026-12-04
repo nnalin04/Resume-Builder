@@ -1,5 +1,6 @@
 import type { ChangeEvent, RefObject } from 'react';
 import { api } from '../../api/client';
+import { AUTH_ENABLED } from '../../lib/authConfig';
 import type { useResumeState } from '../../hooks/useResumeState';
 import {
   flattenSkills,
@@ -32,7 +33,7 @@ export function useResumeImport({
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (!user) {
+    if (AUTH_ENABLED && !user) {
       addToast('Sign in to import your PDF resume.', 'info');
       if (fileInputRef.current) fileInputRef.current.value = '';
       return;

@@ -1,6 +1,7 @@
 import React, { Suspense, lazy } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { AUTH_ENABLED } from './lib/authConfig';
 
 const LandingPage = lazy(() => import('./pages/LandingPage'));
 const Dashboard = lazy(() => import('./pages/Dashboard'));
@@ -91,10 +92,17 @@ function NotFoundPage() {
   );
 }
 
+// ─── Auth toggle (see lib/authConfig.ts) ──────────────────────────────────────
+
+function authOnly(element: React.ReactNode) {
+  return AUTH_ENABLED ? element : <Navigate to="/editor" replace />;
+}
+
 // ─── Protected route — redirects to /login if not authenticated ───────────────
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
+  if (!AUTH_ENABLED) return <>{children}</>;
   if (loading) return null;
   if (!user) return <Navigate to="/login" replace />;
   return <>{children}</>;
@@ -112,16 +120,16 @@ function AppRoutes() {
   return (
     <Suspense fallback={<RouteLoadingState />}>
       <Routes>
-        <Route path="/" element={<LandingPage />} />
+        <Route path="/" element={authOnly(<LandingPage />)} />
         <Route path="/editor" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/register" element={<RegisterPage />} />
-        <Route path="/auth/google/callback" element={<GoogleCallbackPage />} />
+        <Route path="/login" element={authOnly(<LoginPage />)} />
+        <Route path="/register" element={authOnly(<RegisterPage />)} />
+        <Route path="/auth/google/callback" element={authOnly(<GoogleCallbackPage />)} />
         <Route path="/pricing" element={<PricingPage />} />
         <Route path="/payment/success" element={<ProtectedRoute><PaymentSuccessPage /></ProtectedRoute>} />
         <Route path="/cover-letter" element={<ProtectedRoute><CoverLetterPage /></ProtectedRoute>} />
-        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-        <Route path="/reset-password" element={<ResetPasswordPage />} />
+        <Route path="/forgot-password" element={authOnly(<ForgotPasswordPage />)} />
+        <Route path="/reset-password" element={authOnly(<ResetPasswordPage />)} />
         <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>

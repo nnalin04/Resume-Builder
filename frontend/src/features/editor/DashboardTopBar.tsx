@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { AUTH_ENABLED } from '../../lib/authConfig';
 
 import type { FontSize } from '../../utils/fontScales';
 import type { AuthUser } from '../../api/client';
@@ -111,7 +112,7 @@ export default function DashboardTopBar({
                 : <div className="w-8 h-8 rounded-full bg-surface-100 flex items-center justify-center text-sm font-bold text-slate-700 shadow-inner">{user.name.charAt(0).toUpperCase()}</div>}
             </div>
           </div>
-        ) : (
+        ) : AUTH_ENABLED && (
           <div className="flex items-center gap-2 pl-3 border-l border-slate-200">
             <Link to="/login" className="px-3 py-2 text-sm font-medium text-slate-700 hover:text-slate-900 transition-colors hidden sm:block">Sign in</Link>
             <Link to="/register" className="px-4 py-2 text-sm font-bold text-white bg-slate-900 rounded-xl hover:bg-slate-800 transition-all shadow-sm">Sign up</Link>
