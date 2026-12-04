@@ -59,3 +59,4 @@ baseline_*.css
 
 # Local planning docs
 plans/
+.env*
