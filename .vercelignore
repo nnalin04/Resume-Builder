@@ -1,0 +1,13 @@
+# Never upload local secrets, databases, or local environments
+**/.env
+backend/.env*
+!backend/.env.example
+**/*.db
+backend/venv
+backend/__pycache__
+**/__pycache__
+frontend/node_modules
+frontend/dist
+.playwright-mcp
+sample.html
+*_PROMPT.md

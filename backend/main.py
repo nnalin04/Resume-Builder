@@ -46,12 +46,19 @@ else:
 
 _AVATARS_DIR = os.getenv("AVATARS_DIR", "./data/avatars")
 
+# Create tables at import time, not only in lifespan, so it also happens on
+# serverless platforms (Vercel) regardless of whether lifespan events fire.
+models.Base.metadata.create_all(bind=engine)
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    models.Base.metadata.create_all(bind=engine)
-    os.makedirs(_AVATARS_DIR, exist_ok=True)
+    try:
+        os.makedirs(_AVATARS_DIR, exist_ok=True)
+    except OSError as e:  # read-only filesystem on serverless
+        logger.warning("Could not create avatars dir %s: %s", _AVATARS_DIR, e)
     _get_nlp()  # warm up spaCy model so first ATS request isn't slow
-    logger.info("spaCy model loaded. API ready.")
+    logger.info("API ready.")
     yield
 
 FRONTEND_ORIGIN = os.getenv("FRONTEND_ORIGIN", "http://localhost:3000")
