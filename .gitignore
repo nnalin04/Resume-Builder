@@ -60,3 +60,6 @@ baseline_*.css
 # Local planning docs
 plans/
 .env*
+
+# Saved third-party pages (contain personal data) — never commit
+sample.html
