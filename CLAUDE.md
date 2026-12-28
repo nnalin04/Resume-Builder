@@ -9,11 +9,11 @@ Skill-driven workflows managed through Claude skills.
 |-----------|------|-------|
 | Backend | FastAPI (Python) | JWT auth, Cashfree payments, freemium |
 | Frontend | React + Vite | React Router, auth context, pricing page |
-| Database | SQLite → PostgreSQL | Add user_id to all resume rows |
+| Database | PostgreSQL (production), SQLite (local) | |
 | AI | Gemini 2.5 Flash | Free tier covers ~1,000 req/day |
 | PDF | reportlab (backend) / window.print() (frontend) | |
-| Payments | Cashfree (1.6% promo — sign up before March 31, 2026!) | |
-| Hosting | Oracle Cloud Free ARM + Cloudflare Pages | |
+| Payments | Cashfree | |
+| Hosting | Vercel (frontend + FastAPI function), hosted PostgreSQL | |
 
 ## Backend
 - **FastAPI** on `http://localhost:8000` (Python, SQLite, reportlab)
@@ -107,7 +107,6 @@ Always use skills for resume operations. Never call the backend API directly unl
 - **After free download**: `/api/export/{id}?format=pdf` returns HTTP 402 with `{ code: "PAYMENT_REQUIRED" }`
 - **Frontend**: catches 402 and redirects to `/pricing`
 - **Plans**: ₹199 one-time, ₹399/mo basic, ₹649/mo pro
-- **URGENT**: Sign up for Cashfree before **March 31, 2026** for 1.6% promotional rate
 
 ## Frontend Architecture (React + Vite)
 Key files:

@@ -1,5 +1,5 @@
 // In production (Vercel), VITE_API_URL is empty — requests go to /api/* on the
-// same origin and Vercel's rewrite rule proxies them to the Oracle backend.
+// same origin and Vercel's rewrite rule sends them to the FastAPI function.
 // In local dev, set VITE_API_URL=http://localhost:8000 in .env.local
 const BASE = import.meta.env.VITE_API_URL ?? '';
 

@@ -2,7 +2,11 @@
 
 **Live app:** [resume-builder-black-nu.vercel.app](https://resume-builder-black-nu.vercel.app)
 
-An AI-powered resume builder SaaS for job seekers. Upload an existing resume or build from scratch, optimize it against a job description, and download a polished PDF — all in minutes. Built to run on zero-cost cloud infrastructure.
+An AI-powered resume builder for job seekers. Upload an existing resume or start from scratch, optimize it against a job description, and download a polished PDF.
+
+Built with FastAPI, React, TypeScript, PostgreSQL and Google Gemini, and deployed on Vercel.
+
+**Contents:** [Features](#features) · [Tech stack](#tech-stack) · [Architecture](#architecture) · [Local development](#local-development) · [Tests](#tests) · [Deployment](#deployment) · [API reference](#api-reference)
 
 ---
 
@@ -67,8 +71,8 @@ An AI-powered resume builder SaaS for job seekers. Upload an existing resume or 
 
 | Layer | Technology |
 |-------|-----------|
-| Frontend | React 18, TypeScript, Vite, Tailwind CSS, shadcn/ui, Framer Motion, React Router |
-| Backend | FastAPI (Python), SQLAlchemy, Alembic, SQLite |
+| Frontend | React 19, TypeScript, Vite, Tailwind CSS, shadcn/ui, Framer Motion, React Router |
+| Backend | FastAPI (Python), SQLAlchemy, Alembic, PostgreSQL (production) / SQLite (local) |
 | AI | Gemini 3.1 Flash via Google AI REST API (direct `httpx` calls) |
 | PDF parsing | pdfplumber, PyMuPDF |
 | PDF export | `window.print()` (frontend) + reportlab (backend fallback) |
@@ -76,8 +80,8 @@ An AI-powered resume builder SaaS for job seekers. Upload an existing resume or 
 | Auth | python-jose (JWT), bcrypt, Google OAuth 2.0 |
 | Payments | Cashfree |
 | Monitoring | Sentry |
-| Frontend hosting | Vercel |
-| Backend hosting | Oracle Cloud Free ARM (Docker Compose) |
+| Hosting | Vercel (static frontend + Python function), hosted PostgreSQL |
+| Self-hosting | Docker Compose (backend) |
 
 ---
 
@@ -86,16 +90,15 @@ An AI-powered resume builder SaaS for job seekers. Upload an existing resume or 
 ```
 Browser
   └── React SPA (Vercel CDN)
-        │
-        │  HTTPS  (via Vercel reverse-proxy /api/* → Oracle)
+        │  /api/*  (same origin, vercel.json rewrite)
         ▼
-  FastAPI backend  (Docker, Oracle Cloud ARM)
-        ├── SQLite (persisted Docker volume)
-        ├── Google AI REST API  (Gemini 3.1 Flash)
-        └── Cashfree API  (payments)
+  FastAPI backend (Vercel Python function, api/index.py)
+        ├── PostgreSQL            users, resumes, versions, payments
+        ├── Google AI REST API    Gemini: parsing, rewriting, coaching
+        └── Cashfree API          payments
 ```
 
-The Vercel deployment includes an `api/[...path].js` catch-all that proxies every `/api/*` request to the Oracle Cloud backend, so the frontend and API share the same origin.
+`vercel.json` rewrites every `/api/*` request to `api/index.py`, which loads the FastAPI app from `backend/`. The frontend and API share one origin, so production needs no CORS setup.
 
 ---
 
@@ -113,7 +116,10 @@ The Vercel deployment includes an `api/[...path].js` catch-all that proxies ever
 │       ├── api/client.ts      # Typed API wrapper
 │       └── contexts/          # AuthContext
 ├── backend/                   # FastAPI application
-│   ├── main.py                # All routes (auth, resume, AI, export, payments)
+│   ├── main.py                # App setup and middleware
+│   ├── routers/               # auth, resume, AI, export and payment routes
+│   ├── services/              # Business logic (auth, OTP, freemium, resumes)
+│   ├── schemas/               # Pydantic request / response models
 │   ├── models.py              # SQLAlchemy models
 │   ├── resume_parser_ai.py    # PDF text → structured JSON (local heuristic parser)
 │   ├── gemini_service.py      # Gemini 3.1 Flash integration
@@ -123,9 +129,10 @@ The Vercel deployment includes an `api/[...path].js` catch-all that proxies ever
 │   ├── docx_generator.py      # DOCX export
 │   ├── auth.py                # JWT, bcrypt, Google OAuth exchange
 │   ├── payment.py             # Cashfree order creation + webhook
-│   └── alembic/               # DB migrations
-├── api/[...path].js           # Vercel proxy → Oracle backend
-├── docker-compose.yml
+│   ├── alembic/               # DB migrations
+│   └── tests/                 # pytest suite
+├── api/index.py               # Vercel entry point for the FastAPI app
+├── docker-compose.yml         # Self-hosted backend
 └── vercel.json
 ```
 
@@ -147,22 +154,22 @@ cd Resume-Builder
 
 # Backend
 cd backend
-python3 -m venv venv && source venv/activate
+python3 -m venv venv && source venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env          # fill in GEMINI_API_KEY and SECRET_KEY at minimum
+cp .env.example .env          # fill in GEMINI_API_KEY and JWT_SECRET_KEY
 uvicorn main:app --port 8000 --reload
 
 # Frontend (separate terminal)
 cd frontend
 npm install
-cp .env.example .env.local    # set VITE_API_BASE_URL=http://localhost:8000
-npm run dev
+cp .env.example .env.local    # defaults work for local use
+npm run dev                   # http://localhost:5173
 ```
 
 Or use the convenience script from the repo root:
 
 ```bash
-./run_app.sh                  # starts both backend + Vite dev server
+./run_app.sh                  # starts both; opens http://localhost:3000 (macOS)
 ```
 
 ### Environment variables
@@ -171,11 +178,14 @@ Or use the convenience script from the repo root:
 
 | Variable | Required | Description |
 |----------|----------|-------------|
-| `SECRET_KEY` | Yes | JWT signing secret |
+| `JWT_SECRET_KEY` | Yes | JWT signing secret (`openssl rand -hex 32`) |
 | `GEMINI_API_KEY` | Yes | Google AI API key |
+| `DATABASE_URL` | Production | PostgreSQL URL; defaults to a local SQLite file |
+| `FRONTEND_ORIGIN` | Production | Allowed CORS origin |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Google login | OAuth credentials |
 | `CASHFREE_APP_ID` | Payments | Cashfree app ID |
 | `CASHFREE_SECRET_KEY` | Payments | Cashfree secret |
-| `CASHFREE_ENV` | Payments | `SANDBOX` or `PRODUCTION` |
+| `CASHFREE_ENV` | Payments | `sandbox` or `production` |
 | `SMTP_HOST` / `SMTP_USER` / `SMTP_PASS` | Email features | SMTP credentials for password reset |
 | `SENTRY_DSN` | Optional | Sentry error monitoring |
 | `BACKEND_SECRET` | Optional | Internal proxy auth header |
@@ -184,26 +194,27 @@ Or use the convenience script from the repo root:
 
 | Variable | Description |
 |----------|-------------|
-| `VITE_API_BASE_URL` | Backend URL (e.g. `http://localhost:8000`) |
+| `VITE_API_URL` | Backend URL (e.g. `http://localhost:8000`) |
 | `VITE_GOOGLE_CLIENT_ID` | Google OAuth client ID |
+| `VITE_AUTH_ENABLED` | `true` turns on login and the download limit; otherwise the app opens in the editor |
+
+---
+
+## Tests
+
+```bash
+cd backend && source venv/bin/activate
+pip install pytest
+pytest
+```
 
 ---
 
 ## Deployment
 
-### Frontend — Vercel
-Push to `main`. Vercel auto-deploys. No configuration needed beyond setting `VITE_API_BASE_URL` and `VITE_GOOGLE_CLIENT_ID` in the Vercel project environment variables.
+**Vercel:** import the repository, add the variables above to the project, and push to `main`. `vercel.json` builds the frontend and serves the backend as a Python function.
 
-### Backend — Oracle Cloud ARM
-
-```bash
-ssh -i ~/.ssh/oracle_vm.key ubuntu@<your-oracle-ip>
-cd ~/Resume-Builder
-git pull origin main
-docker compose up -d backend
-```
-
-The backend runs behind the Vercel proxy — no separate domain or SSL certificate required on the Oracle instance.
+**Self-hosted backend:** `docker compose up -d backend` runs the API on port 8000 with SQLite in a Docker volume.
 
 ---
 
